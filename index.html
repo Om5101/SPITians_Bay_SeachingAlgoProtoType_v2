@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>SPITians_Bay - PG Match Percentage Calculator</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <section class="how-it-works">
+      <h1 class="main-title">SPITians_Bay</h1>
+      <p class="community-description">Your trusted college student community connecting freshers with senior insights and hassle-free PG rooms - no brokerage, just genuine help from your college seniors!</p>
+    </section>
+    
+    <div class="input-layout">
+      <div class="note-section">
+                  <p class="weightage-note">NOTE : Sum of all Importance (%) must be 100%</p>
+        <p id="weightageRemaining" class="weightage-remaining">Importance Remaining: 0</p>
+      </div>
+      
+      <form id="inputForm">
+        <div class="main-input-grid">
+          <!-- Top Section: Values and Weightages -->
+          <div class="top-section">
+            <div class="value-inputs">
+              <div class="input-box">
+                <label>RENT VALUE (INR)</label>
+                <input type="number" id="preferredRent" value="10000" min="1" step="1">
+              </div>
+              <div class="input-box">
+                <label>Distance from College (in Kms)</label>
+                <input type="number" id="preferredDistance" value="5" min="0.1" step="0.1">
+              </div>
+              <div class="input-box">
+                <label>Students/Room</label>
+                <input type="number" id="preferredBeds" value="3" min="1" step="1">
+              </div>
+            </div>
+            
+            <div class="weightage-inputs">
+              <div class="input-box">
+                <label>Rent Importance</label>
+                <div class="slider-container">
+                  <input type="range" id="rentWeight" min="0" max="100" step="5" value="35">
+                  <span class="slider-value" id="rentWeightValue">35%</span>
+                </div>
+              </div>
+              <div class="input-box">
+                <label>Distance Importance</label>
+                <div class="slider-container">
+                  <input type="range" id="distanceWeight" min="0" max="100" step="5" value="25">
+                  <span class="slider-value" id="distanceWeightValue">25%</span>
+                </div>
+              </div>
+              <div class="input-box">
+                <label>Students/Room Importance</label>
+                <div class="slider-container">
+                  <input type="range" id="bedsWeight" min="0" max="100" step="5" value="15">
+                  <span class="slider-value" id="bedsWeightValue">15%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Bottom Section: Area and Amenities Preferences -->
+          <div class="bottom-section">
+            <div class="preferences-box area-preferences">
+              <label class="preferences-label">Locality Preferences</label>
+              <div id="areaPrefsContainer"></div>
+              <div class="weightage-box">
+                <label>Locality Importance</label>
+                <div class="slider-container">
+                  <input type="range" id="areaWeight" min="0" max="100" step="5" value="15">
+                  <span class="slider-value" id="areaWeightValue">15%</span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="preferences-box amenities-preferences">
+              <label class="preferences-label">Amenities Preferences</label>
+              <div id="amenityPrefsContainer"></div>
+              <div class="weightage-box">
+                <label>Amenities Importance</label>
+                <div class="slider-container">
+                  <input type="range" id="amenitiesWeight" min="0" max="100" step="5" value="10">
+                  <span class="slider-value" id="amenitiesWeightValue">10%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Gender Section: Below preferences, above search button -->
+        <div class="middle-section" style="margin: 20px 0;">
+          <div class="input-box gender-box">
+            <label>Gender</label>
+            <select id="preferredGender">
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+            </select>
+          </div>
+        </div>
+        
+        <div class="calculate-button-container">
+          <button type="button" onclick="calculateScores()">Search</button>
+        </div>
+      </form>
+      
+      <!-- Weightage Chart Container -->
+      <div id="weightageChart"></div>
+    </div>
+    
+    <div class="results">
+      <h2>Results</h2>
+      <div id="resultsList"></div>
+    </div>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html> 

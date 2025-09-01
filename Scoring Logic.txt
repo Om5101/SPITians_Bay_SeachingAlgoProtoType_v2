@@ -1,0 +1,56 @@
+1. Rent_Score
+	Make 2 variable and set 1.Actual_Rent_Score=(Importance_given_to Rent/2) and 2. Default_Rent_Score=(Importance_given_to Rent/2);
+	if(PG_rent = user_entered_rent) than return 1.Actual_Rent_Score.
+	else if(PG_rent > (user_entered_rent *2)) than return rent_score=0.
+	else if(
+		return ( Actual_Rent_Score + [((user_entered_rent - (PG_rent))/(user_entered_rent * Default_Rent_Score] )
+
+Rent_Score must be between 0 to Importance_given Value ( both inclusive )
+
+2. Distance_From_College (doc_score)
+	Make 2 variable and set 1.Actual_doc_score=(Importance_given_to Distance_From_College /2) and 2. Default_doc_score=(Importance_given_to Distance_From_College/2);
+	if(PG_Distance_From_College = user_entered_Distance_From_College) than return 1.Actual_doc_score and done.
+	else if(PG_Distance_From_College > (user_entered_Distance_From_College *2)) than return doc_score=0 done.
+	else if(
+		return ( Actual_doc_score + [((user_entered_doc_score - (PG_Distance_From_College))/(user_entered_Distance_From_College * Default_doc_score] )
+
+(doc_score) must be between 0 to Importance_given Value ( both inclusive )
+
+
+3. Students/Room (Students/Room_score)
+	Make 2 variable and set 1.Actual_Students/Room_score=(Importance_given_to Students/Room /2) and 2. Default_Students/Room_score=(Importance_given_to Students/Room /2);
+	if(PG_Students/Room  = user_entered_Students/Room ) than return 1.Actual_Students/Room_score and done.
+	else if(PG_Students/Room  > (user_entered_Students/Room  *2)) than return Students/Room_score=0 done.
+	else if(
+		return ( Actual_Students/Room_score + [((user_entered_Students/Room - (PG_Students/Room))/(user_entered_Students/Room * Default_Students/Room_score] )
+
+(Students/Room_score) must be between 0 to Importance_given Value ( both inclusive )
+
+4. Locality_Score
+	return Importance_given*((6 - Matched_locality_preference_Number)/5)
+
+Locality_Score must be between 0 to Importance_given Value 
+
+5. Amenities_Score
+	return Importance_given*((Number of Comman amenities in PG and User ticked amenities)/Total number of amenities available)
+
+Amenities_Score must be between 0 to Importance_given Value ( both inclusive )
+
+Total_Match_Score for PG = Rent_Score + doc_score + Students/Room_score + Locality_Score + Amenities_Score.
+Total_Match_Score for PG must be between 0 to 100 both are inclusive.
+
+--------------------------------------------------------------------------------------------------------------------
+1. Rent Score
+If PG rent = user rent → return full rentWeight/2
+If PG rent > (user rent × 2) → return 0
+Otherwise → return actualRentScore + ((preferredRent - pg.rent) / (preferredRent) * defaultRentScore)
+2. Distance Score
+If PG distance = user distance → return full distanceWeight/2
+If PG distance > (user distance × 2) → return 0
+Otherwise → return actualDocScore + ((preferredDistance - pg.distance) / (preferredDistance) * defaultDocScore)
+3. Students/Room Score
+If PG students/room = user students/room → return full bedsWeight/2
+If PG students/room > (user students/room × 2) → return 0
+Otherwise → return actualBedsScore + ((preferredBeds - pg.bedsPerRoom) / (preferredBeds) * defaultBedsScore)
+
+

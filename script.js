@@ -12,6 +12,75 @@ const AREA_ICONS = [
   "🚉", "🏙️", "🏖️", "🏢", "📍"
 ];
 
+// ------------------------------
+// Validation and Scoring Helpers
+// ------------------------------
+
+function validateInputs({
+  preferredRent,
+  preferredDistance,
+  preferredBeds,
+  rentWeight,
+  distanceWeight,
+  areaWeight,
+  amenitiesWeight,
+  bedsWeight,
+  areaPrefs
+}) {
+  if (preferredRent <= 0) return "RENT VALUE (INR) must be greater than 0!";
+  if (preferredDistance <= 0) return "Distance from College (in Kms) must be greater than 0!";
+  if (preferredBeds <= 0) return "Students/Room must be greater than 0!";
+
+  const totalWeightage = rentWeight + distanceWeight + areaWeight + amenitiesWeight + bedsWeight;
+  if (totalWeightage !== 100) return `Total importance must be 100. Current total: ${totalWeightage}`;
+
+  const areaPrefSet = new Set(areaPrefs);
+  if (areaPrefSet.size !== areaPrefs.length) return "No two areas can have the same preference number!";
+
+  return "";
+}
+
+function boundScore(score, maxWeight) {
+  return Math.max(0, Math.min(maxWeight, score));
+}
+
+function calculateRentScore({ preferredRent, rentWeight, pgRent }) {
+  const half = rentWeight / 2;
+  if (pgRent === preferredRent) return half;
+  if (pgRent > preferredRent * 2) return 0;
+  const score = half + ((preferredRent - pgRent) / preferredRent) * half;
+  return boundScore(score, rentWeight);
+}
+
+function calculateDistanceScore({ preferredDistance, distanceWeight, pgDistance }) {
+  const half = distanceWeight / 2;
+  if (pgDistance === preferredDistance) return half;
+  if (pgDistance > preferredDistance * 2) return 0;
+  const score = half + ((preferredDistance - pgDistance) / preferredDistance) * half;
+  return boundScore(score, distanceWeight);
+}
+
+function calculateBedsScore({ preferredBeds, bedsWeight, pgBeds }) {
+  const half = bedsWeight / 2;
+  if (pgBeds === preferredBeds) return half;
+  if (pgBeds > preferredBeds * 2) return 0;
+  const score = half + ((preferredBeds - pgBeds) / preferredBeds) * half;
+  return boundScore(score, bedsWeight);
+}
+
+function calculateAreaScore({ areaWeight, areaPreference }) {
+  const raw = areaWeight * ((6 - areaPreference) / 5);
+  return boundScore(raw, areaWeight);
+}
+
+function calculateAmenitiesScore({ amenitiesWeight, amenityPrefs, pgAmenities }) {
+  const userYesAmenities = amenityPrefs.map((v, i) => v ? i + 1 : null).filter(x => x !== null);
+  const matchCount = userYesAmenities.filter(a => pgAmenities.includes(a)).length;
+  const totalAmenities = AMENITY_NAMES.length;
+  const score = amenitiesWeight * (matchCount / totalAmenities);
+  return boundScore(score, amenitiesWeight);
+}
+
 // 20 Example PG Listings (simulate DB)
 const pgListings = [
   { name: "PG 1", rent: 10000, distance: 5, area: 1, gender: "Male", amenities: [1,3,4,5,6], bedsPerRoom: 4, note: "Metro station ke paas hai, office jane ke liye perfect!", contributor: "Rahul Sharma", branch: "CS", year: "3rd Year", address: "Near Andheri Station, Mumbai" },
@@ -137,45 +206,37 @@ function calculateScores() {
   const areaPrefs = getAreaPrefs();
   const amenityPrefs = getAmenityPrefs();
 
-  // Validation 1: Check for zero or negative values
-  if (preferredRent <= 0) {
-    alert("RENT VALUE (INR) must be greater than 0!");
-    return;
-  }
-  
-  if (preferredDistance <= 0) {
-    alert("Distance from College (in Kms) must be greater than 0!");
-    return;
-  }
-  
-  if (preferredBeds <= 0) {
-    alert("Students/Room must be greater than 0!");
-    return;
-  }
-
-  // Validation 2: Check if total importance is 100
-  const totalWeightage = rentWeight + distanceWeight + areaWeight + amenitiesWeight + bedsWeight;
-  if (totalWeightage !== 100) {
-    alert(`Total importance must be 100. Current total: ${totalWeightage}`);
+  // Centralized validation
+  const validationError = validateInputs({
+    preferredRent,
+    preferredDistance,
+    preferredBeds,
+    rentWeight,
+    distanceWeight,
+    areaWeight,
+    amenitiesWeight,
+    bedsWeight,
+    areaPrefs
+  });
+  if (validationError) {
+    alert(validationError);
     return;
   }
 
-  // Validation 3: Check if any two areas have same preference
-  const areaPrefSet = new Set(areaPrefs);
-  if (areaPrefSet.size !== areaPrefs.length) {
-    alert("No two areas can have the same preference number!");
-    return;
-  }
+  // Show loading effect
+  const loadingEffect = document.getElementById('loadingEffect');
+  const resultsList = document.getElementById('resultsList');
+  if (loadingEffect) loadingEffect.style.display = 'flex';
+  if (resultsList) resultsList.style.display = 'none';
 
   // Calculate and display total importance selected
+  const totalWeightage = rentWeight + distanceWeight + areaWeight + amenitiesWeight + bedsWeight;
   const weightageDisplay = document.getElementById('weightageRemaining');
   if (weightageDisplay) {
     weightageDisplay.textContent = `Total Importance (%) Selected: ${totalWeightage}%`;
     weightageDisplay.className = totalWeightage === 100 ? 'weightage-ok' : 'weightage-warning';
   }
 
-  // Create pie chart for importance distribution
-  createWeightageChart(rentWeight, distanceWeight, areaWeight, amenitiesWeight, bedsWeight);
 
   let pgResults = [];
 
@@ -183,74 +244,20 @@ function calculateScores() {
     // Gender check - strict match, no score calculation
     if (pg.gender !== preferredGender) return;
 
-    // 1. Rent Score (according to corrected logic)
-    let rentScore = 0;
-    const actualRentScore = rentWeight / 2;
-    const defaultRentScore = rentWeight / 2;
-    
-    if (pg.rent === preferredRent) {
-      rentScore = actualRentScore; // Return rentWeight/2 when exact match
-    } else if (pg.rent > (preferredRent * 2)) {
-      rentScore = 0;
-    } else {
-      // Formula: actualRentScore + ((preferredRent - pg.rent) / preferredRent) * defaultRentScore
-      rentScore = actualRentScore + ((preferredRent - pg.rent) / preferredRent) * defaultRentScore;
-    }
-    
-    // Ensure rent score is between 0 and rentWeight (inclusive)
-    rentScore = Math.max(0, Math.min(rentWeight, rentScore));
+    // 1. Rent Score
+    const rentScore = calculateRentScore({ preferredRent, rentWeight, pgRent: pg.rent });
 
-    // 2. Distance Score (doc_score according to corrected logic)
-    let distanceScore = 0;
-    const actualDocScore = distanceWeight / 2;
-    const defaultDocScore = distanceWeight / 2;
-    
-    if (pg.distance === preferredDistance) {
-      distanceScore = actualDocScore; // Return distanceWeight/2 when exact match
-    } else if (pg.distance > (preferredDistance * 2)) {
-      distanceScore = 0;
-    } else {
-      // Formula: actualDocScore + ((preferredDistance - pg.distance) / preferredDistance) * defaultDocScore
-      distanceScore = actualDocScore + ((preferredDistance - pg.distance) / preferredDistance) * defaultDocScore;
-    }
-    
-    // Ensure distance score is between 0 and distanceWeight (inclusive)
-    distanceScore = Math.max(0, Math.min(distanceWeight, distanceScore));
+    // 2. Distance Score
+    const distanceScore = calculateDistanceScore({ preferredDistance, distanceWeight, pgDistance: pg.distance });
 
-    // 3. Students/Room Score (according to corrected logic)
-    let bedsScore = 0;
-    const actualBedsScore = bedsWeight / 2;
-    const defaultBedsScore = bedsWeight / 2;
-    
-    if (pg.bedsPerRoom === preferredBeds) {
-      bedsScore = actualBedsScore; // Return bedsWeight/2 when exact match
-    } else if (pg.bedsPerRoom > (preferredBeds * 2)) {
-      bedsScore = 0;
-    } else {
-      // Formula: actualBedsScore + ((preferredBeds - pg.bedsPerRoom) / preferredBeds) * defaultBedsScore
-      bedsScore = actualBedsScore + ((preferredBeds - pg.bedsPerRoom) / preferredBeds) * defaultBedsScore;
-    }
-    
-    // Ensure beds score is between 0 and bedsWeight (inclusive)
-    bedsScore = Math.max(0, Math.min(bedsWeight, bedsScore));
+    // 3. Students/Room Score
+    const bedsScore = calculateBedsScore({ preferredBeds, bedsWeight, pgBeds: pg.bedsPerRoom });
 
-    // 4. Locality Score (according to text file logic)
-    let areaScore = 0;
-    const areaPreference = areaPrefs[pg.area - 1];
-    areaScore = areaWeight * ((6 - areaPreference) / 5);
-    
-    // Ensure area score is between 0 and areaWeight (inclusive)
-    areaScore = Math.max(0, Math.min(areaWeight, areaScore));
+    // 4. Locality Score
+    const areaScore = calculateAreaScore({ areaWeight, areaPreference: areaPrefs[pg.area - 1] });
 
-    // 5. Amenities Score (according to text file logic)
-    let amenitiesScore = 0;
-    const userYesAmenities = amenityPrefs.map((v, i) => v ? i + 1 : null).filter(x => x !== null);
-    const matchCount = userYesAmenities.filter(a => pg.amenities.includes(a)).length;
-    const totalAmenities = AMENITY_NAMES.length; // Total number of amenities available
-    amenitiesScore = amenitiesWeight * (matchCount / totalAmenities);
-    
-    // Ensure amenities score is between 0 and amenitiesWeight (inclusive)
-    amenitiesScore = Math.max(0, Math.min(amenitiesWeight, amenitiesScore));
+    // 5. Amenities Score
+    const amenitiesScore = calculateAmenitiesScore({ amenitiesWeight, amenityPrefs, pgAmenities: pg.amenities });
 
     // Total Score (must be between 0 to 100 inclusive)
     let totalScore = rentScore + distanceScore + areaScore + amenitiesScore + bedsScore;
@@ -308,7 +315,13 @@ function calculateScores() {
       </div>
     `;
   });
-  document.getElementById('resultsList').innerHTML = resultsHTML || "<div>No matching PGs found for selected gender.</div>";
+  
+  // Hide loading effect and show results
+  setTimeout(() => {
+    if (loadingEffect) loadingEffect.style.display = 'none';
+    if (resultsList) resultsList.style.display = 'block';
+    document.getElementById('resultsList').innerHTML = resultsHTML || "<div>No matching PGs found for selected gender.</div>";
+  }, 1500); // 1.5 second delay for loading effect
 }
 
 function updateWeightageRemaining() {
@@ -327,61 +340,6 @@ function updateWeightageRemaining() {
   }
 }
 
-function createWeightageChart(rentWeight, distanceWeight, areaWeight, amenitiesWeight, bedsWeight) {
-  const chartContainer = document.getElementById('weightageChart');
-  if (!chartContainer) return;
-
-  const total = rentWeight + distanceWeight + areaWeight + amenitiesWeight + bedsWeight;
-  if (total === 0) return;
-
-  // Calculate percentages for each segment
-  const rentPercent = (rentWeight / total) * 100;
-  const distancePercent = (distanceWeight / total) * 100;
-  const areaPercent = (areaWeight / total) * 100;
-  const amenitiesPercent = (amenitiesWeight / total) * 100;
-  const bedsPercent = (bedsWeight / total) * 100;
-
-  const chartHTML = `
-    <div class="weightage-chart">
-      <h3>Importance Distribution</h3>
-      <div class="rectangular-pie-chart">
-        <div class="chart-bar-container">
-          <div class="chart-segments">
-            <div class="segment rent-segment" style="width: ${rentPercent}%"></div>
-            <div class="segment distance-segment" style="width: ${distancePercent}%"></div>
-            <div class="segment area-segment" style="width: ${areaPercent}%"></div>
-            <div class="segment amenities-segment" style="width: ${amenitiesPercent}%"></div>
-            <div class="segment beds-segment" style="width: ${bedsPercent}%"></div>
-          </div>
-        </div>
-        <div class="chart-legend">
-          <div class="legend-item">
-            <div class="legend-color rent-color"></div>
-            <span>Rent (${rentWeight}%)</span>
-          </div>
-          <div class="legend-item">
-            <div class="legend-color distance-color"></div>
-            <span>Distance from College (${distanceWeight}%)</span>
-          </div>
-          <div class="legend-item">
-            <div class="legend-color area-color"></div>
-            <span>Locality (${areaWeight}%)</span>
-          </div>
-          <div class="legend-item">
-            <div class="legend-color amenities-color"></div>
-            <span>Amenities (${amenitiesWeight}%)</span>
-          </div>
-          <div class="legend-item">
-            <div class="legend-color beds-color"></div>
-            <span>Students/Room (${bedsWeight}%)</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
-  
-  chartContainer.innerHTML = chartHTML;
-}
 
 function setDefaultImportanceWeights() {
   const defaults = {
